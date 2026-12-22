@@ -2,11 +2,14 @@ import Hero from "../../src/components/Hero";
 import { render } from "../test-utils";
 
 describe("Hero", () => {
-  it("presenta el nombre, la biografía y los llamados a la acción", () => {
+  it("presenta la información del perfil dentro de una terminal, con el logo de Ubuntu y los botones", () => {
     const { container } = render(<Hero />);
 
     expect(container.querySelector("h1").textContent).toBe("NATOcl");
-    expect(container.querySelector(".hero__lead").textContent).toContain(
+    expect(container.querySelector(".terminal-ubuntu").textContent).toContain(
+      "ossssssss",
+    );
+    expect(container.querySelector(".terminal-info").textContent).toContain(
       "Ingeniería en Informática",
     );
 
@@ -18,6 +21,6 @@ describe("Hero", () => {
     expect(ctas[1].getAttribute("href")).toBe("#contacto");
 
     expect(container.querySelectorAll(".hero__social").length).toBe(3);
-    expect(container.querySelectorAll(".hero__stat").length).toBe(3);
+    expect(container.querySelectorAll(".terminal-info__row").length).toBe(5);
   });
 });

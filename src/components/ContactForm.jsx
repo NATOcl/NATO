@@ -1,21 +1,31 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const INITIAL_VALUES = { name: "", email: "", message: "" };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LIMITS = { name: 80, email: 254, message: 2000 };
 
 export function validateContact(values) {
   const errors = {};
+  const name = values.name.trim();
+  const email = values.email.trim();
+  const message = values.message.trim();
 
-  if (values.name.trim().length < 2) {
+  if (name.length < 2) {
     errors.name = "Escribe tu nombre (mínimo 2 caracteres).";
+  } else if (name.length > LIMITS.name) {
+    errors.name = `El nombre no puede superar los ${LIMITS.name} caracteres.`;
   }
 
-  if (!EMAIL_PATTERN.test(values.email.trim())) {
+  if (!EMAIL_PATTERN.test(email)) {
     errors.email = "Escribe un correo válido, por ejemplo nombre@dominio.cl.";
+  } else if (email.length > LIMITS.email) {
+    errors.email = `El correo no puede superar los ${LIMITS.email} caracteres.`;
   }
 
-  if (values.message.trim().length < 10) {
+  if (message.length < 10) {
     errors.message = "Cuéntame un poco más (mínimo 10 caracteres).";
+  } else if (message.length > LIMITS.message) {
+    errors.message = `El mensaje no puede superar los ${LIMITS.message} caracteres.`;
   }
 
   return errors;
@@ -24,17 +34,22 @@ export function validateContact(values) {
 export default function ContactForm({ recipient }) {
   const [values, setValues] = useState(INITIAL_VALUES);
   const [errors, setErrors] = useState({});
-  const [mailtoHref, setMailtoHref] = useState("");
+  const [compose, setCompose] = useState(null);
   const nameRef = useRef(null);
   const emailRef = useRef(null);
   const messageRef = useRef(null);
+  const fallbackRef = useRef(null);
   const fieldRefs = { name: nameRef, email: emailRef, message: messageRef };
+
+  useEffect(() => {
+    if (compose?.blocked) fallbackRef.current?.focus();
+  }, [compose]);
 
   const updateField = (event) => {
     const { name, value } = event.target;
 
     setValues((current) => ({ ...current, [name]: value }));
-    setMailtoHref("");
+    setCompose(null);
 
     setErrors((current) => {
       if (!current[name]) return current;
@@ -51,7 +66,7 @@ export default function ContactForm({ recipient }) {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      setMailtoHref("");
+      setCompose(null);
       const firstInvalid = ["name", "email", "message"].find(
         (field) => nextErrors[field],
       );
@@ -67,11 +82,18 @@ export default function ContactForm({ recipient }) {
       values.email.trim(),
     ].join("\n");
 
-    setMailtoHref(
-      `mailto:${recipient}?subject=${encodeURIComponent(
-        subject,
-      )}&body=${encodeURIComponent(body)}`,
-    );
+    const query = `subject=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
+    const gmailUrl =
+      `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+        recipient,
+      )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const mailtoUrl = `mailto:${recipient}?${query}`;
+
+    const popup = window.open(gmailUrl, "_blank");
+    if (popup) popup.opener = null;
+    setCompose({ gmailUrl, mailtoUrl, blocked: !popup });
   };
 
   const fieldProps = (name) => ({
@@ -88,8 +110,8 @@ export default function ContactForm({ recipient }) {
     <form className="contact-form" onSubmit={handleSubmit} noValidate>
       <h3 className="contact-form__title">Escríbeme</h3>
       <p className="contact-form__lead">
-        Completa el formulario y prepararé un correo con tu mensaje. No se envía
-        nada hasta que lo abras en tu cliente de correo.
+        Completa el formulario y abriré Gmail con tu mensaje listo para enviar.
+        No se envía nada hasta que lo envíes desde Gmail.
       </p>
 
       <div className="row g-3">
@@ -104,6 +126,9 @@ export default function ContactForm({ recipient }) {
             type="text"
             autoComplete="name"
             placeholder="Tu nombre"
+            required
+            minLength={2}
+            maxLength={LIMITS.name}
             {...fieldProps("name")}
           />
           {errors.name && (
@@ -124,6 +149,8 @@ export default function ContactForm({ recipient }) {
             type="email"
             autoComplete="email"
             placeholder="nombre@dominio.cl"
+            required
+            maxLength={LIMITS.email}
             {...fieldProps("email")}
           />
           {errors.email && (
@@ -146,6 +173,9 @@ export default function ContactForm({ recipient }) {
             }`}
             rows="4"
             placeholder="Cuéntame qué tienes en mente"
+            required
+            minLength={10}
+            maxLength={LIMITS.message}
             {...fieldProps("message")}
           />
           {errors.message && (
@@ -165,11 +195,24 @@ export default function ContactForm({ recipient }) {
       </button>
 
       <div className="contact-form__status" aria-live="polite">
-        {mailtoHref && (
+        {compose && (
           <div className="contact-form__success">
-            <p>Tu mensaje está listo. Ábrelo en tu cliente de correo para enviarlo.</p>
-            <a className="btn btn-sm btn-outline-signal" href={mailtoHref}>
-              Abrir correo
+            <p>
+              {compose.blocked
+                ? "Tu navegador bloqueó la ventana emergente. Usa «Abrir Gmail» o permite las ventanas emergentes."
+                : "Tu correo está listo en Gmail. Si no se abrió, ábrelo aquí."}
+            </p>
+            <a
+              ref={fallbackRef}
+              className="btn btn-sm btn-outline-signal"
+              href={compose.gmailUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Abrir Gmail
+            </a>
+            <a className="btn btn-sm btn-outline-signal" href={compose.mailtoUrl}>
+              Usar mi correo
             </a>
           </div>
         )}

@@ -1,65 +1,134 @@
-import { hero, socials, stats } from "../data/content";
-import Reveal from "./Reveal";
+import { hero, profile, socials, stats } from "../data/content";
+
+/* El logotipo de Ubuntu que usa fastfetch, en blanco y naranja. */
+const ubuntuLogo = [
+  "            .-/+oossssoo+/-.",
+  "        `:+ssssssssssssssssss+:`",
+  "      -+ssssssssssssssssssyyssss+-",
+  "    .ossssssssssssssssssdMMMNysssso.",
+  "   /ssssssssssshdmmNNmmyNMMMMhssssss/",
+  "  +ssssssssshmydMMMMMMMNddddyssssssss+",
+  " /sssssssshNMMMyhhyyyyhmNMMMNhssssssss/",
+  ".ssssssssdMMMNhsssssssssshNMMMdssssssss.",
+  "+sssshhhyNMMNyssssssssssssyNMMMysssssss+",
+  "ossyNMMMNyMMhsssssssssssssshmmmhssssssso",
+  "ossyNMMMNyMMhsssssssssssssshmmmhssssssso",
+  "+sssshhhyNMMNyssssssssssssyNMMMysssssss+",
+  ".ssssssssdMMMNhsssssssssshNMMMdssssssss.",
+  " /sssssssshNMMMyhhyyyyhdNMMMNhssssssss/",
+  "  +sssssssssdmydMMMMMMMMddddyssssssss+",
+  "   /ssssssssssshdmNNNNmyNMMMMhssssss/",
+  "    .ossssssssssssssssssdMMMNysssso.",
+  "      -+sssssssssssssssssyyyssss+-",
+  "        `:+ssssssssssssssssss+:`",
+  "            .-/+oossssoo+/-."
+];
+
+function UbuntuLogo() {
+  return (
+    <pre className="terminal-ubuntu" aria-hidden="true">
+      {ubuntuLogo.map((line, lineIndex) => (
+        <span className="terminal-ubuntu__line" key={lineIndex}>
+          {(line.match(/[MNDmyh]+|[^MNDmyh]+/g) || []).map((part, partIndex) =>
+            /[MNDmyh]/.test(part) ? (
+              <span className="terminal-ubuntu__hi" key={partIndex}>{part}</span>
+            ) : (
+              part
+            ),
+          )}
+        </span>
+      ))}
+    </pre>
+  );
+}
+
+function Prompt({ children }) {
+  return (
+    <span className="terminal-prompt">
+      <span className="terminal-prompt__host">nato@NATOcl</span>:~${children}
+    </span>
+  );
+}
 
 export default function Hero() {
   return (
-    <section id="top" className="hero">
-      <span className="hero__mark hero__mark--tl" aria-hidden="true" />
-      <span className="hero__mark hero__mark--tr" aria-hidden="true" />
-      <span className="hero__mark hero__mark--bl" aria-hidden="true" />
-      <span className="hero__mark hero__mark--br" aria-hidden="true" />
-      <span className="hero__scan" aria-hidden="true" />
+    <section id="top" className="hero" aria-labelledby="perfil-title">
+      <div className="container">
+        <div className="hero__terminal">
+          <div className="terminal-bar" aria-hidden="true">
+            <span className="terminal-lights">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="terminal-title">nato@NATOcl: ~/portafolio</span>
+            <span className="terminal-shell">bash</span>
+          </div>
 
-      <div className="container hero__inner">
-        <div className="row g-4 align-items-center hero__grid">
-          <div className="col-12">
-            <Reveal as="p" className="hero__eyebrow">
-              {hero.eyebrow}
-            </Reveal>
+          <div className="terminal-body">
+            <div className="terminal-line" aria-hidden="true">
+              <Prompt />
+              <span className="terminal-command"> fastfetch</span>
+            </div>
 
-            <Reveal as="h1" className="hero__title" delay={80}>
-              {hero.title}
-            </Reveal>
+            <div className="terminal-profile">
+              <UbuntuLogo />
 
-            <Reveal as="p" className="hero__lead" delay={160}>
-              {hero.lead}
-            </Reveal>
-
-            <Reveal className="hero__actions" delay={200}>
-              <a className="btn btn-signal hero__cta" href={hero.cta.href}>
-                {hero.cta.label}
-                <span aria-hidden="true"> →</span>
-              </a>
-              <a
-                className="btn btn-outline-signal hero__cta"
-                href={hero.secondaryCta.href}
-              >
-                {hero.secondaryCta.label}
-              </a>
-            </Reveal>
-
-            <Reveal className="hero__socials" delay={240}>
-              {socials.map((social) => (
-                <a
-                  key={social.href}
-                  href={social.href}
-                  className="hero__social"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {social.label}
-                </a>
-              ))}
-            </Reveal>
-
-            <Reveal as="dl" className="hero__stats" delay={300}>
-              {stats.map((stat) => (
-                <div key={stat.label} className="hero__stat">
-                  <dt className="hero__stat-label">{stat.label}</dt>
-                  <dd className="hero__stat-value">{stat.value}</dd>
+              <div className="terminal-readout">
+                <div className="terminal-host">
+                  <span>nato@</span>
+                  <h1 id="perfil-title" className="hero__title">{hero.title}</h1>
                 </div>
-              ))}
-            </Reveal>
+
+                <dl className="terminal-info">
+                  <div className="terminal-info__row">
+                    <dt>perfil</dt>
+                    <dd>{hero.lead}</dd>
+                  </div>
+                  <div className="terminal-info__row">
+                    <dt>usuario</dt>
+                    <dd>{profile.name}</dd>
+                  </div>
+                  {stats.map((stat) => (
+                    <div className="terminal-info__row" key={stat.label}>
+                      <dt>{stat.label}</dt>
+                      <dd>{stat.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="hero__actions">
+                  <a className="btn btn-signal hero__cta" href={hero.cta.href}>
+                    {hero.cta.label}
+                  </a>
+                  <a
+                    className="btn btn-outline-signal hero__cta"
+                    href={hero.secondaryCta.href}
+                  >
+                    {hero.secondaryCta.label}
+                  </a>
+                </div>
+
+                <div className="hero__socials">
+                  {socials.map((social) => (
+                    <a
+                      key={social.href}
+                      href={social.href}
+                      className="hero__social"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {social.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="terminal-line terminal-line--idle" aria-hidden="true">
+              <Prompt />
+              <span className="terminal-cursor" />
+            </div>
           </div>
         </div>
       </div>

@@ -16,7 +16,6 @@ export default function CatalogView({
   sort,
   entered,
   isNarrowed,
-  coverUrl,
   onPage,
   onOpen,
   onArtist,
@@ -57,7 +56,6 @@ export default function CatalogView({
             key={album.id}
             album={album}
             index={index}
-            coverUrl={coverUrl(album)}
             onOpen={onOpen}
             onArtist={onArtist}
             onEdit={onEdit}

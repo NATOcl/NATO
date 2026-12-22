@@ -2,11 +2,11 @@
    proxy sin estado y nunca ve un álbum. Se conserva el nombre y la versión de
    la base anterior, así que los álbumes ya guardados sobreviven a este rewrite. */
 
-import { uid } from "./format.js";
+import { normalize, uid } from "./format.js";
 import { normalizeRating } from "./rating.js";
 
 export const DB_NAME = "watched_album_catalog";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 export const STORE = "albums";
 
 function openDb() {
@@ -21,11 +21,22 @@ function openDb() {
         store = db.createObjectStore(STORE, { keyPath: "id" });
       } else {
         store = request.transaction.objectStore(STORE);
+        const scan = store.openCursor();
+        scan.onsuccess = () => {
+          const cursor = scan.result;
+          if (!cursor) return;
+          const album = cursor.value;
+          const titleKey = normalize(album.title);
+          const artistKey = normalize(album.artist);
+          if (album.titleKey !== titleKey || album.artistKey !== artistKey) {
+            cursor.update({ ...album, titleKey, artistKey });
+          }
+          cursor.continue();
+        };
       }
 
-      if (!store.indexNames.contains("title")) {
-        store.createIndex("title", "titleKey", { unique: true });
-      }
+      if (store.indexNames.contains("title")) store.deleteIndex("title");
+      store.createIndex("artistTitle", ["artistKey", "titleKey"], { unique: true });
       if (!store.indexNames.contains("artist")) {
         store.createIndex("artist", "artistKey", { unique: false });
       }
@@ -40,6 +51,7 @@ export async function getAllAlbums() {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readonly");
+    db.close();
     const req = tx.objectStore(STORE).getAll();
     req.onsuccess = () => resolve(req.result || []);
     req.onerror = () => reject(req.error);
@@ -50,9 +62,10 @@ export async function saveAlbum(album) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
+    db.close();
     tx.objectStore(STORE).put(album);
     tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = (event) => reject(event.target.error);
     tx.onabort = () => reject(tx.error || new Error("Transaction aborted"));
   });
 }
@@ -61,6 +74,7 @@ export async function deleteAlbumFromDb(id) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
+    db.close();
     tx.objectStore(STORE).delete(id);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
@@ -73,9 +87,10 @@ export async function replaceAllAlbums(albums) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
+    db.close();
     const store = tx.objectStore(STORE);
     store.clear();
-    for (const album of albums) store.put(album);
+    for (const album of albums) store.add(album);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error || new Error("Import aborted"));

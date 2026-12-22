@@ -5,6 +5,7 @@
    exactamente cómo se produce un álbum a medias. */
 
 import { useState } from "react";
+import { useCoverUrl } from "../hooks/useCoverUrl.js";
 import Breadcrumb from "./Breadcrumb.jsx";
 import StarPicker from "./StarPicker.jsx";
 import TrackList from "./TrackList.jsx";
@@ -26,7 +27,8 @@ function detailIsDirty({ rating, songs, saved }) {
   });
 }
 
-export default function AlbumDetail({ album, coverUrl, onCatalog, onArtist, onEdit, onSave }) {
+export default function AlbumDetail({ album, onCatalog, onArtist, onEdit, onSave }) {
+  const coverUrl = useCoverUrl(album.cover);
   const initialSongs = () =>
     (album.songs || []).map(normalizeSong).sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0));
 

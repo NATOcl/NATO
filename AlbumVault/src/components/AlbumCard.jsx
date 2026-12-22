@@ -4,8 +4,10 @@
    el álbum. */
 
 import { formatRating } from "../lib/rating.js";
+import { useCoverUrl } from "../hooks/useCoverUrl.js";
 
-export default function AlbumCard({ album, index, showArtist = true, coverUrl, onOpen, onArtist, onEdit, onDelete }) {
+export default function AlbumCard({ album, index, showArtist = true, onOpen, onArtist, onEdit, onDelete }) {
+  const coverUrl = useCoverUrl(album.cover);
   const songs = (album.songs || []).length;
   const label = `Abrir ${album.title}, de ${album.artist}`;
 

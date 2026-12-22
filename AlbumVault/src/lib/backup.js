@@ -7,6 +7,8 @@ import { getAllAlbums, replaceAllAlbums, normalizeSong } from "./db.js";
 import { normalize, uid } from "./format.js";
 import { isValidRating, normalizeRating } from "./rating.js";
 
+export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
+
 function blobToDataURL(blob) {
   if (!blob) return Promise.resolve(null);
   return new Promise((resolve, reject) => {
@@ -45,7 +47,7 @@ export async function buildBackup() {
       artist: album.artist,
       artistKey: album.artistKey || normalize(album.artist),
       year: album.year,
-      rating: album.rating,
+      rating: normalizeRating(album.rating, 0),
       musicbrainzId: album.musicbrainzId || null,
       musicbrainzReleaseGroupId: album.musicbrainzReleaseGroupId || null,
       itunesId: album.itunesId || null,
@@ -73,6 +75,7 @@ export async function buildBackup() {
 export function downloadJson(filename, payload) {
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+  if (blob.size > MAX_BACKUP_BYTES) throw new Error("BACKUP_TOO_LARGE");
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -89,29 +92,36 @@ export function validateBackup(data) {
   }
 
   const seenTitles = new Set();
+  const seenIds = new Set();
 
   return data.albums.map((raw, index) => {
     const title = String(raw.title || "").trim();
     const artist = String(raw.artist || "").trim();
     const year = Number(raw.year);
-    const rating = Number(raw.rating);
+    const rating = raw.rating === undefined ? 0 : Number(raw.rating);
     const titleKey = normalize(title);
+    const artistKey = normalize(artist);
+    const id = raw.id ?? uid("album");
 
-    if (!title || !artist || !Number.isFinite(year) || year < 1 || year > 3000 || !isValidRating(rating)) {
+    const unrated = raw.rating === undefined || raw.rating === 0;
+    if (typeof id !== "string" || !id.trim() || !title || !artist || !Number.isFinite(year) || year < 1 || year > 3000 || (!unrated && !isValidRating(rating))) {
       throw new Error(`INVALID_ALBUM_${index + 1}`);
     }
 
-    if (seenTitles.has(titleKey)) throw new Error("DUPLICATE_BACKUP_TITLE");
-    seenTitles.add(titleKey);
+    if (seenIds.has(id)) throw new Error("DUPLICATE_BACKUP_ID");
+    seenIds.add(id);
+    const artistTitle = JSON.stringify([artistKey, titleKey]);
+    if (seenTitles.has(artistTitle)) throw new Error("DUPLICATE_BACKUP_TITLE");
+    seenTitles.add(artistTitle);
 
     return {
-      id: raw.id || uid("album"),
+      id,
       title,
       titleKey,
       artist,
-      artistKey: normalize(artist),
+      artistKey,
       year,
-      rating: normalizeRating(rating, 1),
+      rating,
       musicbrainzId: raw.musicbrainzId || null,
       musicbrainzReleaseGroupId: raw.musicbrainzReleaseGroupId || null,
       itunesId: raw.itunesId || null,

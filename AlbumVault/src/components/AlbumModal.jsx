@@ -5,6 +5,7 @@
    un clic en un móvil y nunca se vaya de pantalla en un portátil. */
 
 import { useEffect, useRef, useState } from "react";
+import { useCoverUrl } from "../hooks/useCoverUrl.js";
 import StarPicker from "./StarPicker.jsx";
 import TrackList from "./TrackList.jsx";
 import MetadataResults from "./MetadataResults.jsx";
@@ -108,12 +109,14 @@ export default function AlbumModal({ album, albums, onClose, onSave, onToast }) 
     return () => document.body.classList.remove("x-overflow-hidden");
   }, []);
 
-  const coverUrl = coverBlob instanceof Blob ? URL.createObjectURL(coverBlob) : "";
+  const coverUrl = useCoverUrl(coverBlob);
 
   /* ---------- validación ---------- */
 
-  const duplicate = Boolean(title.trim()) && albums.some(
-    (row) => row.titleKey === normalize(title) && row.id !== album?.id
+  const titleKey = normalize(title);
+  const artistKey = normalize(artist);
+  const duplicate = titleKey && artistKey && albums.some(
+    (row) => row.titleKey === titleKey && row.artistKey === artistKey && row.id !== album?.id
   );
   const yearNumber = Number(year);
   const yearOk = Boolean(yearNumber) && yearNumber >= 1 && yearNumber <= 3000;
@@ -136,7 +139,7 @@ const submit = async (event) => {
     setTried(true);
 
     const problems = [];
-    if (duplicate) problems.push({ field: "title", toast: ["Ese título ya existe", "El catálogo solo admite un álbum por título."] });
+    if (duplicate) problems.push({ field: "title", toast: ["Ese álbum ya existe", "Ya guardaste ese título para este artista."] });
     else if (!titleOk) problems.push({ field: "title", missing: "el título" });
     if (!artistOk) problems.push({ field: "artist", missing: "el artista" });
     if (!yearOk) problems.push({ field: "year", missing: "el año" });
@@ -172,9 +175,9 @@ const submit = async (event) => {
     const draft = {
       id: existing?.id || uid("album"),
       title: title.trim(),
-      titleKey: normalize(title),
+      titleKey,
       artist: artist.trim(),
-      artistKey: normalize(artist),
+      artistKey,
       year: yearNumber,
       rating,
       musicbrainzId: ids.musicbrainzId,
@@ -201,8 +204,7 @@ const submit = async (event) => {
     setSubmitting(true);
 
     try {
-      // Segundo guardón: releer la base antes de escribir. Dos pestañas pueden
-      // pasar la comprobación en vivo del título a la vez.
+      // El índice único también protege frente a escrituras desde otra pestaña.
       const latest = await onSave(draft, existing);
       if (latest === false) return;
       onClose();
@@ -401,7 +403,7 @@ const submit = async (event) => {
                   aria-describedby="duplicateError"
                   aria-invalid={duplicate || (tried && !titleOk) ? "true" : undefined}
                 />
-                <p id="duplicateError" className="form-error" hidden={!duplicate}>Ese título ya existe en el catálogo.</p>
+                <p id="duplicateError" className="form-error" hidden={!duplicate}>Ya guardaste ese título para este artista.</p>
               </div>
 
               <div className="x-mt-4 x-grid x-gap-4 sm:x-grid-cols-2">

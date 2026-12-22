@@ -6,7 +6,7 @@ import AlbumCard from "./AlbumCard.jsx";
 import Breadcrumb from "./Breadcrumb.jsx";
 import { formatRating } from "../lib/rating.js";
 
-export default function ArtistView({ artist, albums, coverUrl, onOpen, onEdit, onDelete, onCatalog }) {
+export default function ArtistView({ artist, albums, onOpen, onEdit, onDelete, onCatalog }) {
   const avg = albums.reduce((sum, album) => sum + Number(album.rating), 0) / albums.length;
   const rated = albums.filter((album) => Number(album.rating) > 0).length;
 
@@ -47,7 +47,6 @@ export default function ArtistView({ artist, albums, coverUrl, onOpen, onEdit, o
             album={album}
             index={index}
             showArtist={false}
-            coverUrl={coverUrl(album)}
             onOpen={onOpen}
             onEdit={onEdit}
             onDelete={onDelete}

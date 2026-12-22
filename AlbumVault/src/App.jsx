@@ -24,21 +24,18 @@ import AlbumModal from "./components/AlbumModal.jsx";
 import { ThemeContext } from "./context/ThemeContext.js";
 import { useTheme } from "./lib/theme.js";
 import { useCatalog } from "./hooks/useCatalog.js";
-import { useCoverUrls } from "./hooks/useCoverUrls.js";
-import { getAllAlbums } from "./lib/db.js";
 
 import { activeFilterCount, artistAlbums, DEFAULT_FILTERS, getFiltered, pageSlice } from "./lib/filters.js";
 import { buildHash, parseHash, writeHash } from "./lib/urlState.js";
 import { normalize, scrollBehavior } from "./lib/format.js";
 import { formatRating } from "./lib/rating.js";
-import { buildBackup, downloadJson, replaceCatalogWithBackup } from "./lib/backup.js";
+import { buildBackup, downloadJson, MAX_BACKUP_BYTES, replaceCatalogWithBackup } from "./lib/backup.js";
 
 const CATALOG = { kind: "catalog", artist: null, albumId: null };
 
 export default function App() {
   const { albums, status, put, remove, refresh } = useCatalog();
   const theme = useTheme();
-  const coverUrl = useCoverUrls(albums);
 
   // Los filtros se leen del hash antes del primer render: no dependen del
   // catálogo y así una dirección profunda con filtros ya está puesta.
@@ -153,21 +150,9 @@ export default function App() {
 
   const openAdd = useCallback(() => openModal(null), [openModal]);
 
-  /* El modal entrega el álbum ya escrito. Aquí se relee la base antes de
-     escribir —el segundo guardón, después del que vive en el modal mientras se
-     escribe el título— y se actualiza la memoria solo cuando la transacción
-     resuelve. */
-  const saveFromModal = useCallback(async (draft) => {
+  const saveFromModal = useCallback(async (draft, existing) => {
     try {
-      const latest = await getAllAlbums();
-      const clash = latest.some((row) => normalize(row.title) === draft.titleKey && row.id !== draft.id);
-      if (clash) {
-        say("Ese título ya existe", "El catálogo solo admite un álbum por título.", "error");
-        return false;
-      }
-
       await put(draft);
-      const existing = latest.some((row) => row.id === draft.id);
       setFilters((current) => ({ ...current, page: 1 }));
       say(
         existing ? "Cambios guardados" : "Álbum guardado",
@@ -177,7 +162,7 @@ export default function App() {
     } catch (error) {
       console.error(error);
       if (error.name === "ConstraintError") {
-        say("Ese título ya existe", "El catálogo solo admite un álbum por título.", "error");
+        say("Ese álbum ya existe", "Ya guardaste ese título para este artista.", "error");
         return false;
       }
       say("No se pudo guardar el álbum", "Comprueba el almacenamiento del navegador e inténtalo de nuevo.", "error");
@@ -230,7 +215,9 @@ export default function App() {
       say("Copia exportada", `Incluye ${backup.albumCount} álbumes con sus portadas y canciones.`);
     } catch (error) {
       console.error(error);
-      say("No se pudo exportar la copia", "Inténtalo de nuevo.", "error");
+      say("No se pudo exportar la copia", error.message === "BACKUP_TOO_LARGE"
+        ? "La copia supera los 64 MiB. Usa portadas más pequeñas y vuelve a exportar."
+        : "Inténtalo de nuevo.", "error");
     }
   }, [say]);
 
@@ -240,8 +227,8 @@ export default function App() {
     // Un archivo hecho a mano no debe congelar la pestaña mientras se parsea.
     // Las portadas en base64 hacen que una copia real pese, así que el límite
     // es generoso.
-    if (file.size > 64 * 1024 * 1024) {
-      say("La copia es demasiado grande", "El límite es de 64 MB.", "error");
+    if (file.size > MAX_BACKUP_BYTES) {
+      say("La copia es demasiado grande", "El límite es de 64 MiB.", "error");
       return;
     }
 
@@ -267,7 +254,9 @@ export default function App() {
     } catch (error) {
       console.error(error);
       const message = error.message === "DUPLICATE_BACKUP_TITLE"
-        ? "La copia tiene dos álbumes con el mismo título."
+        ? "La copia repite un título del mismo artista."
+        : error.message === "DUPLICATE_BACKUP_ID"
+        ? "Dos álbumes tienen el mismo identificador. El catálogo no se ha cambiado."
         : "El archivo no es una copia de seguridad de AlbumVault.";
       say("No se pudo restaurar la copia", message, "error");
     }
@@ -371,7 +360,6 @@ export default function App() {
               sort={filters.sort}
               entered={entered}
               isNarrowed={isNarrowed}
-              coverUrl={coverUrl}
               onPage={(next) => setFilters((current) => ({ ...current, page: next }))}
               onOpen={goAlbum}
               onArtist={goArtist}
@@ -386,7 +374,6 @@ export default function App() {
             <ArtistView
               artist={route.artist}
               albums={artistAlbumsFor}
-              coverUrl={coverUrl}
               onOpen={goAlbum}
               onEdit={openModal}
               onDelete={removeAlbum}
@@ -398,7 +385,6 @@ export default function App() {
             <AlbumDetail
               key={detailAlbum.id}
               album={detailAlbum}
-              coverUrl={coverUrl(detailAlbum)}
               onCatalog={goCatalog}
               onArtist={goArtist}
               onEdit={openModal}

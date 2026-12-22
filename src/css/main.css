@@ -755,13 +755,6 @@ main:focus {
     transform var(--transition);
 }
 
-.project-card__image {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-bottom: 1px solid var(--color-rule);
-}
-
 .project-card__body {
   display: flex;
   flex-direction: column;

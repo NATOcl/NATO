@@ -13,13 +13,10 @@ const project = {
 };
 
 describe("ProjectCard", () => {
-  it("muestra imagen, título, descripción, tecnologías y enlaces", () => {
+  it("muestra título, descripción, tecnologías y enlaces sin pedir una portada", () => {
     const { container } = render(<ProjectCard project={project} />);
 
-    const image = container.querySelector(".project-card__image");
-    expect(image.getAttribute("src")).toBe(project.image);
-    expect(image.getAttribute("alt")).toBe(project.imageAlt);
-    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(container.querySelector("img")).toBeNull();
 
     expect(container.querySelector(".project-card__title").textContent).toBe(
       project.title,

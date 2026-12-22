@@ -5,7 +5,7 @@ import ProjectCard from "./ProjectCard";
 import Section from "./Section";
 
 export default function Portfolio() {
-  const { data, loading, error, source, reload } = useRemoteData(
+  const { data, loading, error, reload } = useRemoteData(
     projectsApiUrl,
     "data/projects.json",
   );
@@ -29,18 +29,16 @@ export default function Portfolio() {
       {!loading && !error && projects.length > 0 && (
         <>
           <p className="data-source" aria-live="polite">
-            {source === "api"
-              ? `datos desde la API REST · ${projects.length} proyectos`
-              : `respaldo JSON local · la API no respondió · ${projects.length} proyectos`}
+            {projects.length} {projects.length === 1 ? "proyecto" : "proyectos"}
           </p>
 
           <div className="row g-4 project-grid">
-            {projects.map((project, index) => (
+            {projects.map((project) => (
               <div
                 className="col-12 col-md-6 col-xl-4"
                 key={project.id || project.title}
               >
-                <ProjectCard project={project} delay={index * 70} />
+                <ProjectCard project={project} />
               </div>
             ))}
           </div>

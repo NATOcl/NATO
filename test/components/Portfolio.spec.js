@@ -74,18 +74,18 @@ describe("Portfolio", () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it("indica cuándo los datos vienen de la API REST", async () => {
+  it("cuenta los proyectos cuando la API devuelve un objeto", async () => {
     mockFetch({ projects, count: 2 });
     const { container } = render(<Portfolio />);
     await flush();
 
     expect(container.querySelectorAll(".project-card").length).toBe(2);
     expect(container.querySelector(".data-source").textContent).toContain(
-      "datos desde la API REST · 2 proyectos",
+      "2 proyectos",
     );
   });
 
-  it("indica el respaldo JSON cuando la API no responde", async () => {
+  it("muestra los proyectos del respaldo cuando la API no responde", async () => {
     spyOn(window, "fetch").and.returnValues(
       Promise.reject(new Error("sin red")),
       Promise.resolve({
@@ -100,7 +100,7 @@ describe("Portfolio", () => {
 
     expect(container.querySelectorAll(".project-card").length).toBe(2);
     expect(container.querySelector(".data-source").textContent).toContain(
-      "respaldo JSON local",
+      "2 proyectos",
     );
   });
 
